@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CircleCheckBig,
-  ScanLine,
+  ChevronLeft,
+  ChevronRight,
   ArrowRight,
   RefreshCw,
   LoaderCircle,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { GlassCard } from "./components/liquid-glass/glass-card";
 import { GlassButton } from "./components/liquid-glass/glass-button";
-import { landscape } from "./scene";
+import { landscape, scenes } from "./scene";
 import "./style.css";
 
 type Home = { nickname: string; projects: { title: string; id: string }[] };
@@ -118,22 +119,24 @@ function Login({ enter }: { enter: (user: Home) => void }) {
   }, [attempt, enter]);
   const waiting = status === "正在获取小程序码",
     scanned = status.startsWith("已扫码");
+  const loginMode = !!image || waiting || scanned;
   return (
     <>
-      <h1>微信扫码登录</h1>
-      <p>同步小程序里的习惯与计划</p>
+      {" "}
+      <h1>{loginMode ? "微信扫码登录" : "你练了么"}</h1>
+      <p>{loginMode ? "在手机上确认登录这台电脑" : "微信扫一扫，打开小程序"}</p>
       <div className="scan" role="status">
         {image ? (
-          <img src={image} alt="微信小程序码" />
+          <img src={image} alt="本次电脑登录码" />
         ) : waiting ? (
           <LoaderCircle className="spin" />
         ) : scanned ? (
           <MonitorCheck />
         ) : (
-          <ScanLine strokeWidth={1.25} />
+          <img className="mini" src="/miniprogram.jpg" alt="你练了么小程序码" />
         )}
       </div>
-      {image || waiting || scanned ? (
+      {loginMode ? (
         <div className="message">{status}</div>
       ) : (
         <>
@@ -147,7 +150,7 @@ function Login({ enter }: { enter: (user: Home) => void }) {
               start(attempt + 1);
             }}
           >
-            {attempt ? "重新获取" : "获取小程序码"}
+            {attempt ? "重新获取电脑登录码" : "获取电脑登录码"}
           </GlassButton>
         </>
       )}
@@ -157,7 +160,25 @@ function Login({ enter }: { enter: (user: Home) => void }) {
     </>
   );
 }
+function initialScene() {
+  try {
+    return Math.max(0, scenes.indexOf(localStorage.getItem("landscape") ?? ""));
+  } catch {
+    return 0;
+  }
+}
 function App() {
+  const [scene, select] = useState(initialScene);
+  function changeScene(step: number) {
+    const next = (scene + step + scenes.length) % scenes.length;
+    select(next);
+    try {
+      localStorage.setItem("landscape", scenes[next]);
+    } catch {
+      /* Private browsing may disable storage. */
+    }
+  }
+
   const [user, enter] = useState<Home | null>(null),
     [error, setError] = useState(""),
     [full, toggle] = useState(false);
@@ -177,6 +198,7 @@ function App() {
   }
   return (
     <>
+      <img alt="" className="scene" src={picture(scene)} />{" "}
       <header>
         <CircleCheckBig size={31} strokeWidth={2.5} />
         你练了么
@@ -225,14 +247,21 @@ function App() {
         </GlassCard>
       </main>
       <footer>
-        山湖日落 <span>01</span>
+        <nav aria-label="切换风景">
+          <button aria-label="上一幅风景" onClick={() => changeScene(-1)}>
+            <ChevronLeft size={18} />
+          </button>
+          <span aria-live="polite">{scenes[scene]}</span>
+          <button aria-label="下一幅风景" onClick={() => changeScene(1)}>
+            <ChevronRight size={18} />
+          </button>
+        </nav>
       </footer>
     </>
   );
 }
-const bg = new Image();
-bg.alt = "";
-bg.className = "scene";
-bg.src = landscape();
-document.body.prepend(bg);
+const cache: string[] = [];
+function picture(index: number) {
+  return (cache[index] ??= landscape(index));
+}
 createRoot(document.getElementById("root")!).render(<App />);

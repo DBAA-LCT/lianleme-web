@@ -40,6 +40,19 @@ try {
     return route.fulfill({ json: { ok: true } });
   });
   await page.goto("http://127.0.0.1:5173/");
+  const code = page.getByAltText("你练了么小程序码");
+  await code.waitFor();
+  assert(await code.evaluate((img) => img.complete && img.naturalWidth > 0));
+  const urls = new Set();
+  for (const name of ["山湖日落", "晴海灯塔", "风吹麦浪", "极光松林"]) {
+    await page.getByText(name).waitFor();
+    urls.add(await page.locator(".scene").getAttribute("src"));
+    await page.getByLabel("下一幅风景").click();
+  }
+  assert.equal(urls.size, 4);
+  await page.getByLabel("上一幅风景").click();
+  await page.reload();
+  await page.getByText("极光松林").waitFor();
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     await page.getByText("先体验桌面版").click();
@@ -55,7 +68,7 @@ try {
   await page.getByText("已扫码，请在手机上确认").waitFor();
   await page.getByText("学习了么").waitFor();
   await page.locator(".primary").click();
-  await page.getByText("微信扫码登录").waitFor();
+  await code.waitFor();
   assert(!logged);
   assert.deepEqual(errors, []);
   console.log(
