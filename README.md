@@ -1,0 +1,34 @@
+# 你练了么 · Web
+
+[你练了么小程序](https://github.com/DBAA-LCT/lianleme) 的电脑端延伸。用 React 19、TypeScript、Vite 和 Tailwind CSS 4 探索液态玻璃界面。山湖、倒影和帆船由 Canvas 在本地绘制。
+
+![山湖日落登录页](preview.png)
+
+## 当前功能
+
+- 桌面与移动布局、实时时钟、全屏和示例计划预览。
+- 微信小程序扫码、手机确认、查看个人计划和退出。真实登录依赖配套后端和小程序发布。仅部署这个前端无法完成扫码。
+- 计划列表目前只读。示例数据仅在浏览器内展示，不会写入账号。
+
+## 本地开发
+
+使用 Node.js 24 或更新版本。在仓库目录运行以下命令。
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+打开 http://127.0.0.1:5173/ 。点击「先体验桌面版」无需微信。执行 `npm run build` 检查类型并生成 dist。保持开发服务器运行，在另一个终端执行 `npx playwright install chromium` 和 `npm test` 可用模拟接口验证页面。
+
+## 接入
+
+Vite 默认把 `/auth/web/` 同源代理到 https://good-luck-lct.icu 。本地联调可以在启动 Vite 前设置环境变量 `API_ORIGIN` 指向自己的后端。生产部署需配置 HTTPS 同源反向代理，转发 Cookie 和 Set-Cookie，禁用认证缓存，为生成小程序码的接口设置请求频率限制。请勿将微信密钥或 JWT 密钥写入前端。
+
+后端需要 web_logins 迁移和配套接口。浏览器请求 start 获取小程序码，每两秒用独立凭证请求 poll。手机端调用 decision 确认后，浏览器通过 HttpOnly Cookie 访问 home，退出时调用 logout。扫码请求有效期两分钟，会话有效期十二小时。
+
+## 致谢与许可
+
+感谢 [LeiBox](https://leibox.pantoria.cn) 对组件整理、分发和 React 开发工具的贡献。本项目通过 LeiBox 接入 [液态玻璃卡片](https://leibox.pantoria.cn/docs/components/liquid-glass-card) 和 [液态玻璃按钮](https://leibox.pantoria.cn/docs/components/liquid-glass-button)。感谢 [Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass) 创作原始组件。组件及渲染引擎保留 [MIT 许可证](src/components/liquid-glass/LICENSE)。不支持 WebGL 2 的设备使用 CSS 回退样式。
+
+应用代码沿用主项目的 [GNU AGPL v3](LICENSE)。

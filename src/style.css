@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark,.dark *));
+body {
+  background: #597092;
+  color: white;
+  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.scene,
+body:after {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+body:after {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #1124494a, transparent 40%),
+    linear-gradient(0deg, #11244955, transparent 24%);
+}
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 4vh 5vw;
+}
+header,
+footer,
+button,
+.sample,
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: 1px;
+}
+header button {
+  margin-left: auto;
+  border-radius: 50%;
+  background: #ffffff20;
+  border: 1px solid #ffffff54;
+  padding: 12px;
+}
+header button svg {
+  width: 18px;
+  height: 18px;
+}
+button {
+  cursor: pointer;
+  justify-content: center;
+}
+button:hover {
+  filter: brightness(1.15);
+}
+main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 36px 6vw;
+}
+.clock {
+  font-size: clamp(16px, 1.4vw, 23px);
+  letter-spacing: 2px;
+  text-shadow: 0 4px 30px #19325355;
+  margin-bottom: 12vh;
+}
+time {
+  display: block;
+  font-size: clamp(90px, 9vw, 165px);
+  font-weight: 250;
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  margin-left: -0.05em;
+  margin-bottom: 12px;
+}
+.panel {
+  position: relative;
+  width: min(374px, 100%);
+  text-align: center;
+  padding: 40px 35px 30px;
+  color: #142840 !important;
+  box-shadow:
+    inset 0 1px 2px white,
+    0 22px 72px #18264a30;
+  background: #ffffff85;
+  backdrop-filter: blur(19px);
+}
+h1 {
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: 1px;
+}
+p,
+.sample {
+  font-size: 14px;
+  color: #334862;
+  margin: 6px auto 0;
+}
+.scan {
+  display: grid;
+  place-items: center;
+  width: 178px;
+  aspect-ratio: 1;
+  margin: 28px auto;
+  border-radius: 32px;
+  background: linear-gradient(145deg, #ffffffde, #ffffff50);
+  box-shadow:
+    inset 0 1px 3px white,
+    0 12px 32px #31517b1c;
+  overflow: hidden;
+}
+.scan svg {
+  width: 78px;
+  height: 78px;
+  color: #34516f;
+}
+.scan img {
+  width: 100%;
+  background: white;
+}
+.primary,
+.message {
+  width: 100%;
+  height: 50px;
+  font-size: 16px !important;
+  font-weight: 550;
+  border-radius: 99px;
+}
+.primary {
+  background: #183b55 !important;
+  color: white !important;
+}
+.message {
+  line-height: 50px;
+}
+.sample {
+  margin-top: 21px;
+}
+[role="alert"] {
+  font-size: 14px;
+  margin: -10px auto 15px;
+}
+ul {
+  margin: 28px auto;
+  max-height: 38vh;
+  overflow: auto;
+}
+li {
+  padding: 14px;
+  border-bottom: 1px solid #ffffff70;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+li svg {
+  flex-shrink: 0;
+}
+footer {
+  font-size: 13px;
+  letter-spacing: 3px;
+  opacity: 0.85;
+}
+footer span {
+  border-left: 1px solid #ffffff80;
+  padding-left: 13px;
+  font-size: 11px;
+}
+.spin {
+  animation: spin 1.5s linear infinite;
+}
+@media (max-width: 850px) {
+  main {
+    padding-inline: 0;
+  }
+  .clock {
+    font-size: 16px;
+  }
+  time {
+    font-size: 76px;
+  }
+}
+@media (max-width: 710px) {
+  main {
+    flex-direction: column;
+    justify-content: center;
+    gap: 26px;
+    padding-block: 24px;
+  }
+  .clock {
+    text-align: center;
+    margin: 0;
+    font-size: 14px;
+  }
+  time {
+    font-size: 64px;
+    margin: 0;
+  }
+  .panel {
+    padding: 26px;
+  }
+  .scan {
+    margin: 20px auto;
+  }
+  header {
+    font-size: 19px;
+  }
+  .scene {
+    object-position: 38% center;
+  }
+  footer {
+    display: none;
+  }
+}
+@media (max-height: 700px) and (max-width: 710px) {
+  .clock {
+    display: none;
+  }
+}
+.panel {
+  --glass-tint: #ffffff;
+  border-radius: 38px;
+}
+.panel:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 2px 1px #ffffffcf,
+    inset 0 -1px 1px #ffffff6e;
+}
+@media (max-width: 710px) {
+  .clock {
+    text-shadow: 0 1px 12px #182848bb;
+  }
+}

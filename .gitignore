@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.agents/
+.env*
+liquid-glass-*.json
+*.log
+test-results/
