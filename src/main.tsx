@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CircleCheckBig,
   ChevronLeft,
   ChevronRight,
   ArrowRight,
-  RefreshCw,
+  ScanLine,
   LoaderCircle,
   LogOut,
   MonitorCheck,
@@ -16,6 +16,7 @@ import { GlassCard } from "./components/liquid-glass/glass-card";
 import { GlassButton } from "./components/liquid-glass/glass-button";
 import { landscape, scenes } from "./scene";
 import "./style.css";
+import { OtpVerification } from "./components/otp/OtpVerification";
 
 type Home = { nickname: string; projects: { title: string; id: string }[] };
 const demo: Home = {
@@ -58,6 +59,49 @@ function Clock() {
           .replace("星期", "　星期")}
       </div>
     </section>
+  );
+}
+function CodeForm({ enter }: { enter: (user: Home) => void }) {
+  const [error, warn] = useState("");
+  const account = useRef<Home | null>(null);
+  const [busy, working] = useState(false);
+  async function verify(code: string) {
+    working(true);
+    warn("");
+    let redeemed = false;
+    try {
+      await api("exchange", undefined, { code });
+      redeemed = true;
+      account.current = await api("home");
+      return true;
+    } catch (e) {
+      const message = String(e);
+      warn(
+        redeemed
+          ? "验证码已使用，请刷新网页检查登录状态"
+          : message === "Error: 401"
+            ? "验证码错误、已使用或已过期"
+            : message === "Error: 429"
+              ? "尝试过多，请一分钟后再试"
+              : "暂时无法登录，请稍后再试",
+      );
+      working(false);
+      return false;
+    }
+  }
+  return (
+    <div className="code-form" aria-busy={busy}>
+      <p>小程序「我的」→「个人资料」→「获取验证码」</p>
+      <OtpVerification
+        options={{
+          verify,
+          onSuccess: () => {
+            if (account.current) enter(account.current);
+          },
+        }}
+      />
+      {error && <div role="alert">{error}</div>}
+    </div>
   );
 }
 function Login({ enter }: { enter: (user: Home) => void }) {
@@ -108,7 +152,9 @@ function Login({ enter }: { enter: (user: Home) => void }) {
           ? "小程序码已过期"
           : String(e) === "Error: 404"
             ? "扫码服务尚未上线"
-            : "暂时无法连接扫码服务",
+            : String(e) === "Error: 503"
+              ? "扫码暂不可用，请使用验证码登录"
+              : "暂时无法连接扫码服务",
       );
     }
     void run();
@@ -122,7 +168,6 @@ function Login({ enter }: { enter: (user: Home) => void }) {
   const loginMode = !!image || waiting || scanned;
   return (
     <>
-      {" "}
       <h1>{loginMode ? "微信扫码登录" : "你练了么"}</h1>
       <p>{loginMode ? "在手机上确认登录这台电脑" : "微信扫一扫，打开小程序"}</p>
       <div className="scan" role="status">
@@ -137,21 +182,33 @@ function Login({ enter }: { enter: (user: Home) => void }) {
         )}
       </div>
       {loginMode ? (
-        <div className="message">{status}</div>
+        <>
+          <div className="message">{status}</div>
+          <button
+            className="sample"
+            onClick={() => {
+              start(0);
+              show("");
+              set("");
+            }}
+          >
+            返回验证码登录
+          </button>
+        </>
       ) : (
         <>
+          <CodeForm enter={enter} />
           {status && <div role="alert">{status}</div>}
-          <GlassButton
-            material="tinted"
-            className="primary"
-            icon={attempt ? <RefreshCw size={17} /> : <ArrowRight size={18} />}
+          <button
+            className="sample qr-action"
             onClick={() => {
               set("正在获取小程序码");
               start(attempt + 1);
             }}
           >
-            {attempt ? "重新获取电脑登录码" : "获取电脑登录码"}
-          </GlassButton>
+            <ScanLine size={16} />
+            微信扫码登录
+          </button>
         </>
       )}
       <button className="sample" onClick={() => enter(demo)}>

@@ -7,8 +7,8 @@
 ## 当前功能
 
 - 桌面与移动布局、实时时钟、全屏和示例计划预览。底部箭头可切换山湖日落、晴海灯塔、风吹麦浪与极光松林，浏览器会记住上次的选择。
-- 首页常驻码可打开小程序。要登录电脑，请先点击「获取电脑登录码」，再扫描新生成的码。
-- 微信小程序扫码、手机确认、查看个人计划和退出。真实登录依赖配套后端和小程序发布。仅部署这个前端无法完成扫码。
+- 首页常驻码可打开小程序。在小程序「我的 → 个人资料」点击「获取验证码」，60 秒内在电脑输入 9 位数字即可登录。每个码只能使用一次，过期后需重新获取。也可选择「微信扫码登录」扫描临时码。
+- 微信小程序扫码、手机确认、查看个人计划和退出。验证码可配合开发版小程序使用，扫码需要正式版发布确认页。仅部署这个前端无法完成扫码。
 - 计划列表目前只读。示例数据仅在浏览器内展示，不会写入账号。
 
 ## 本地开发
@@ -31,5 +31,7 @@ Vite 默认把 `/auth/web/` 同源代理到 https://good-luck-lct.icu 。本地�
 ## 致谢与许可
 
 感谢 [LeiBox](https://leibox.pantoria.cn) 对组件整理、分发和 React 开发工具的贡献。本项目通过 LeiBox 接入 [液态玻璃卡片](https://leibox.pantoria.cn/docs/components/liquid-glass-card) 和 [液态玻璃按钮](https://leibox.pantoria.cn/docs/components/liquid-glass-button)。感谢 [Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass) 创作原始组件。组件及渲染引擎保留 [MIT 许可证](src/components/liquid-glass/LICENSE)。不支持 WebGL 2 的设备使用 CSS 回退样式。
+
+验证码登录采用 [LeiBox OTP Verification](https://leibox.pantoria.cn/docs/components/otp-verification)，保留胶囊展开、验证和错误动效，适配九位输入与服务端校验。组件包未附带的动效参数由本项目补充，相关字体和图标声明见组件源文件。
 
 应用代码沿用主项目的 [GNU AGPL v3](LICENSE)。

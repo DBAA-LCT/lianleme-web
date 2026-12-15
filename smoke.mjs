@@ -23,6 +23,12 @@ try {
             }
           : { status: 401 },
       );
+    if (name === "exchange") {
+      if (route.request().postDataJSON().code !== "001234567")
+        return route.fulfill({ status: 401 });
+      logged = true;
+      return route.fulfill({ json: { ok: true } });
+    }
     if (name === "start")
       return route.fulfill({
         json: {
@@ -64,7 +70,14 @@ try {
     );
     await page.locator(".primary").click();
   }
+  await page.getByRole("button", { name: "输入验证码登录" }).click();
+  const field = page.getByRole("textbox", { name: "电脑登录验证码" });
+  await field.fill("000 000 000");
+  await page.getByRole("alert").waitFor();
+  await field.fill("001 234 567");
+  await page.getByText("学习了么").waitFor();
   await page.locator(".primary").click();
+  await page.locator(".qr-action").click();
   await page.getByText("已扫码，请在手机上确认").waitFor();
   await page.getByText("学习了么").waitFor();
   await page.locator(".primary").click();
