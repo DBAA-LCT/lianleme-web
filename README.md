@@ -2,6 +2,11 @@
 
 [你练了么小程序](https://github.com/DBAA-LCT/lianleme) 的电脑端延伸。用 React 19、TypeScript、Vite 和 Tailwind CSS 4 探索液态玻璃界面。山湖、倒影和帆船由 Canvas 在本地绘制。
 
+<p align="center">
+  <a href="public/miniprogram.jpg"><img src="public/miniprogram.jpg" width="172" alt="你练了么微信小程序码"></a><br>
+  微信扫一扫，打开「你练了么」
+</p>
+
 ![山湖日落登录页](preview.png)
 
 [桌面端设计构想](docs/DESIGN_VISION.md) · 登录后的「今日」首屏、悬浮导航与液态玻璃交互。
