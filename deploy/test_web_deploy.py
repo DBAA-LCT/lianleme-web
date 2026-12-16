@@ -48,6 +48,21 @@ def package(files=None, raw=None, symlink=False):
     return output.getvalue()
 
 
+def tar_directory_package(directories):
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode='w:gz') as archive:
+        for name in directories:
+            item = tarfile.TarInfo(name)
+            item.type = tarfile.DIRTYPE
+            item.mode = 0o755
+            archive.addfile(item)
+        for name, content in FILES.items():
+            item = tarfile.TarInfo(name)
+            item.size = len(content)
+            archive.addfile(item, io.BytesIO(content))
+    return output.getvalue()
+
+
 class UnpackTest(unittest.TestCase):
     def test_accepts_complete_release(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -56,6 +71,20 @@ class UnpackTest(unittest.TestCase):
             deploy.validate_release(root)
             self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}, set(FILES))
             self.assertEqual((root / 'assets/main-abc.js').read_bytes(), b'console.log(1)')
+
+    def test_accepts_assets_directory_entry_from_gnu_tar(self):
+        archive = tar_directory_package(['assets/'])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            deploy.unpack(archive, root)
+            deploy.validate_release(root)
+            self.assertTrue((root / 'assets/main-abc.js').is_file())
+
+    def test_rejects_unexpected_directory_entries(self):
+        for entry in ['other/', 'assets/nested/', './assets/']:
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory, \
+                    self.assertRaises(ValueError):
+                deploy.unpack(tar_directory_package([entry]), Path(directory))
 
     def test_rejects_unexpected_missing_or_empty_files(self):
         cases = []

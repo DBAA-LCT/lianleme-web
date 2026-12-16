@@ -43,17 +43,23 @@ def unpack(data, destination):
         if len(names) != len(set(names)):
             raise ValueError('Release package contains duplicate members')
         for item in members:
+            if item.isdir():
+                if item.name.rstrip('/') != 'assets':
+                    raise ValueError('Unexpected release directory: ' + item.name)
+                continue
             if not item.isfile() or item.size > LIMIT:
                 raise ValueError('Invalid release member')
             if item.name not in ROOT_FILES and not ASSET_FILE.fullmatch(item.name):
                 raise ValueError('Unexpected release file: ' + item.name)
         if sum(item.size for item in members) > LIMIT:
             raise ValueError('Expanded release package exceeds 50 MB')
-        files = set(names)
+        files = {name for name, item in zip(names, members) if not item.isdir()}
         if not ROOT_FILES <= files:
             missing = ', '.join(sorted(ROOT_FILES - files))
             raise ValueError('Release package is missing: ' + missing)
         for item in members:
+            if item.isdir():
+                continue
             path = destination / item.name
             path.parent.mkdir(parents=True, exist_ok=True)
             with archive.extractfile(item) as source, path.open('wb') as target:
