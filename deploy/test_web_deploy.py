@@ -115,7 +115,7 @@ class DeployTest(unittest.TestCase):
         deploy.deploy(sha, package())
         self.assertEqual(os.readlink(self.root / 'current'), sha[:12])
         self.assertTrue((self.archive / sha[:12] / 'web.tar.gz').is_file())
-        self.assertIn('用', (self.root / 'current' / 'source.txt').read_text(encoding='utf-8'))
+        self.assertEqual((self.root / 'current' / 'source.txt').read_bytes(), FILES['source.txt'])
         self.assertIn('previous', (self.archive / sha[:12] / 'pre-deploy.json').read_text(encoding='utf-8'))
         deploy.deploy(sha, package())
         self.assertEqual(os.readlink(self.root / 'current'), sha[:12])
