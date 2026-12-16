@@ -47,6 +47,18 @@ npm run check
 
 需要交互验证时，可用 `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` 启动开发服务。浏览器自动化为独立步骤，先完成构建并安装 `npx playwright install chromium`，再运行 `npm run test:smoke`。该命令在本机临时预览构建产物，使用模拟接口，结束时关闭浏览器与预览服务。CI 仅在手动运行 Code quality 时执行此项。
 
+## 自动部署
+
+推送到 `main` 会触发 `.github/workflows/web-deploy.yml`：先运行部署脚本回归测试与 `npm run check`，再把 `dist/` 连同 `LICENSE.txt`、`liquid-glass-license.txt`、`source.txt` 打包，通过 SSH 交给服务器上的 `lianleme-web-deploy` 强制命令。服务器端脚本把版本解压到 `/www/server/nginx/html/lianleme-web/<短提交>/`，原子切换同目录的 `current` 链接，并把原始包与升级前链接记录到 `/root/lianleme/web-releases/<短提交>/`。
+
+首次启用需在服务器以管理员身份安装一次（仓库 `deploy/` 目录下）：
+
+```sh
+sudo sh deploy/install-web-ci.sh /path/to/web-deploy-key.pub
+```
+
+GitHub 仓库需配置 `WEB_DEPLOY_HOST`、`WEB_DEPLOY_KEY`、`WEB_DEPLOY_KNOWN_HOSTS` 三个 Actions Secrets。本工作流只更新 `web.lianleme.xyz` 的静态目录；`mp.lianleme.xyz` 的小程序码页仍按后端仓库 `docs/WEB_RELEASE.md` 处理。
+
 ## 接入
 
 网页版在 `https://web.lianleme.xyz` 提供服务。浏览器通过同源路径 `/auth/web/` 请求登录接口，Vite 默认将登录和上述三条读取请求代理到同一站点。本地联调可以在启动 Vite 前设置环境变量 `API_ORIGIN` 指向自己的后端。生产部署需配置 HTTPS 同源反向代理，转发 Cookie 和 Set-Cookie，禁用认证缓存，为生成小程序码的接口设置请求频率限制。请勿将微信密钥或 JWT 密钥写入前端。

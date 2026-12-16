@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Test deployment validation and rollback
+        run: python3 -m unittest discover -s deploy -p 'test_*.py' -v
       - run: npm ci
       - run: npm run check
       - if: github.event_name == 'workflow_dispatch'

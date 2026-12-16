@@ -1,0 +1,64 @@
+# 作者：DBAA-LCT｜Web 静态站点自动发布
+name: Deploy web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Test deployment validation and rollback
+        run: python3 -m unittest discover -s deploy -p 'test_*.py' -v
+      - run: npm ci
+      - run: npm run check
+      - name: Package static release
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/web-release"
+          rm -rf "$release"
+          mkdir -p "$release/assets"
+          cp dist/index.html dist/miniprogram.html dist/miniprogram.jpg "$release/"
+          cp -R dist/assets/. "$release/assets/"
+          cp LICENSE "$release/LICENSE.txt"
+          cp src/components/liquid-glass/LICENSE "$release/liquid-glass-license.txt"
+          cat > "$release/source.txt" <<EOF
+          你练了么 · Web
+
+          对应源码（GNU AGPL-3.0-only）：
+          https://github.com/DBAA-LCT/lianleme-web/tree/${GITHUB_SHA}
+
+          许可证全文见 /LICENSE.txt；第三方组件许可见 /liquid-glass-license.txt。
+          EOF
+          tar -C "$release" -czf "$RUNNER_TEMP/web-release.tar.gz" \
+            index.html miniprogram.html miniprogram.jpg LICENSE.txt liquid-glass-license.txt source.txt assets
+      - name: Deploy tested build
+        env:
+          DEPLOY_KEY: ${{ secrets.WEB_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.WEB_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.WEB_DEPLOY_HOST }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/web-deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/web-deploy' EXIT
+          ssh -T -i ~/.ssh/web-deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "lianleme-web-deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA" < "$RUNNER_TEMP/web-release.tar.gz"
