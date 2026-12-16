@@ -1,0 +1,346 @@
+.agenda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 490px);
+  gap: 28px 6vw;
+  padding: 30px 0 16px;
+  width: min(1120px, 100%);
+  margin: auto;
+  align-content: center;
+}
+.instrument {
+  text-align: center;
+  min-width: 0;
+}
+.dial,
+.sheet,
+.dock,
+.caption {
+  box-shadow:
+    inset 0 1px 2px #fff9,
+    0 22px 72px #18264a33;
+  backdrop-filter: blur(24px);
+  border: 1px solid #ffffff66;
+}
+.dial {
+  position: relative;
+  width: min(95%, 450px, 54vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: auto;
+  background: linear-gradient(140deg, #183c5966, #10294b99);
+  font-variant-numeric: tabular-nums;
+}
+.ticks {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    white 0 0.35deg,
+    transparent 0.35deg 3.75deg
+  );
+  mask: radial-gradient(closest-side, transparent 91%, black 92%);
+  opacity: 0.75;
+}
+.hour,
+.dial button,
+.face {
+  position: absolute;
+  translate: -50% -50%;
+}
+.hour {
+  font-weight: 600;
+  font-size: 13px;
+}
+.face {
+  top: 50%;
+  left: 50%;
+  display: grid;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.face strong {
+  font-size: clamp(30px, 4vw, 60px);
+  line-height: 1.25;
+  letter-spacing: -0.05em;
+  font-weight: 400;
+}
+.dial button {
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  color: #113453;
+  border-radius: 50%;
+  border: 5px solid #264765;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dial button[aria-pressed="true"],
+.dial button:focus-visible {
+  background: #ffcf83;
+  box-shadow: 0 0 0 5px #ffcf8355;
+  z-index: 1;
+}
+.hand {
+  position: absolute;
+  left: 50%;
+  top: 1%;
+  height: 10%;
+  width: 3px;
+  border-radius: 5px;
+  background: #ffbe6a;
+  transform-origin: center 490%;
+}
+.caption {
+  display: inline-grid;
+  margin-top: 18px;
+  background: #10294591;
+  padding: 12px 24px;
+  border-radius: 24px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.caption b {
+  font-size: 20px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sheet {
+  background: #f5faffdb;
+  border-radius: 32px;
+  padding: 24px 28px;
+  color: #153451;
+  min-width: 0;
+}
+.sheet:only-child {
+  grid-column: 1/-1;
+  width: min(100%, 490px);
+  justify-self: center;
+}
+.toolbar,
+.summary,
+.filters,
+.week,
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.toolbar,
+.filters,
+.sheet p {
+  font-size: 13px;
+  color: #3b5368;
+}
+.toolbar span {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbar button,
+.filters button {
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 20px;
+  flex: none;
+}
+.agenda button:focus-visible {
+  outline: 3px solid #ea9237;
+  outline-offset: -3px;
+}
+.summary {
+  margin: 14px 0 6px;
+}
+.summary strong {
+  font-size: 14px;
+}
+.sheet progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  accent-color: #19776e;
+  background: #203d5817;
+}
+.sheet progress::-webkit-progress-bar {
+  background: transparent;
+}
+.sheet progress::-webkit-progress-value {
+  background: #19776e;
+}
+.week {
+  margin: 18px 0 8px;
+}
+.week button {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  font-size: 12px;
+  border-radius: 18px;
+  padding: 8px 0;
+}
+.week b {
+  font-size: 17px;
+}
+.sheet button:hover,
+.sheet li button[aria-pressed="true"] {
+  background: white;
+}
+.week button[aria-pressed="true"],
+.filters button[aria-pressed="true"],
+.dock button[aria-pressed="true"] {
+  background: #193e59;
+  color: white;
+}
+.sheet ul {
+  margin: 6px -6px;
+  max-height: 36vh;
+  overflow: auto;
+}
+.sheet li {
+  padding: 2px 0;
+  border-color: #193e5917;
+}
+.sheet li button {
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 16px;
+  font-weight: 600;
+}
+.sheet li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet li small {
+  display: block;
+  font-weight: 400;
+  color: #476178;
+}
+.sheet p {
+  text-align: center;
+  margin-top: 14px;
+}
+.sheet .empty {
+  padding: 24px;
+}
+.sheet [role="alert"] {
+  color: #9b271c;
+}
+.dock {
+  grid-column: 1/-1;
+  justify-self: center;
+  border-radius: 40px;
+  padding: 6px;
+  background: #ffffffbc;
+  color: #193e59;
+}
+.dock button {
+  padding: 10px 22px;
+  border-radius: 26px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: transform 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dock button:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 900px) {
+  .agenda {
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) minmax(350px, 1.2fr);
+  }
+  .sheet {
+    padding: 16px;
+  }
+  .face strong {
+    font-size: 30px;
+  }
+  .face,
+  .hour {
+    font-size: 11px;
+  }
+}
+@media (max-width: 710px) {
+  .agenda {
+    grid-template-columns: 100%;
+    width: min(100%, 480px);
+    padding-top: 16px;
+  }
+  .dial {
+    width: min(72%, 280px);
+  }
+  .caption {
+    margin-top: 10px;
+    padding: 7px 20px;
+  }
+  .caption b {
+    font-size: 16px;
+  }
+  .sheet ul {
+    max-height: 48vh;
+  }
+  .week {
+    gap: 2px;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .summary {
+    margin-top: 8px;
+  }
+  .summary h1 {
+    font-size: 22px;
+  }
+  .dial button {
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
+  }
+  .face strong {
+    font-size: 24px;
+  }
+  .hour {
+    font-size: 10px;
+  }
+  .sheet li button {
+    padding: 9px;
+  }
+  .dock {
+    margin-bottom: 4px;
+  }
+}
+
+.sheet.statistics {
+  grid-column: 1/-1;
+  justify-self: center;
+  width: min(100%, 560px);
+}
+.sheet.statistics ul {
+  max-height: 50vh;
+  margin-top: 20px;
+}
+.sheet.statistics li {
+  padding: 14px 8px;
+}
+.statistics li strong {
+  font-size: 14px;
+  color: #146252;
+}
+@media (max-width: 450px) {
+  .dock button {
+    gap: 5px;
+    padding: 10px 12px;
+  }
+  .sheet.statistics li {
+    padding-inline: 0;
+  }
+}

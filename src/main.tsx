@@ -4,12 +4,11 @@ import {
   CircleCheckBig,
   ChevronLeft,
   ChevronRight,
-  LogOut,
   Maximize,
   Minimize,
 } from "lucide-react";
 import { GlassCard } from "./components/liquid-glass/glass-card";
-import { GlassButton } from "./components/liquid-glass/glass-button";
+import { AgendaView } from "./features/AgendaView";
 import { landscape, scenes } from "./scene";
 import "./style.css";
 import { Login } from "./features/auth/Login";
@@ -17,9 +16,7 @@ import { logout, type Home } from "./features/auth/api";
 
 const demo: Home = {
   nickname: "体验用户",
-  projects: ["晨跑了么", "读书了么", "冥想了么", "早睡了么"].map(
-    (title, i) => ({ title, id: String(i) }),
-  ),
+  projects: [],
 };
 function Clock() {
   const [now, set] = useState(new Date());
@@ -61,6 +58,7 @@ function App() {
     }
   }
 
+  const [sessionExpired, showExpired] = useState(false);
   const [user, enter] = useState<Home | null>(null),
     [error, setError] = useState(""),
     [full, toggle] = useState(false);
@@ -69,6 +67,9 @@ function App() {
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
+  useEffect(() => {
+    if (user) showExpired(false);
+  }, [user]);
   async function leave() {
     try {
       if (user !== demo) await logout();
@@ -97,37 +98,27 @@ function App() {
           </button>
         )}
       </header>
-      <main>
-        <Clock />
-        <GlassCard tint={0.55} blur={18} className="panel rounded-[38px]">
-          {user ? (
-            <>
-              <h1>我的计划</h1>
-              <p>{user === demo ? "示例数据 · 仅供预览" : user.nickname}</p>
-              <ul>
-                {user.projects.map((item) => (
-                  <li key={item.id}>
-                    <CircleCheckBig size={18} />
-                    {item.title}
-                  </li>
-                ))}
-                {!user.projects.length && <li>还没有计划，请在小程序中添加</li>}
-              </ul>
-              {error}
-              <GlassButton
-                className="primary"
-                material="tinted"
-                icon={<LogOut size={16} />}
-                onClick={leave}
-              >
-                {user === demo ? "返回登录" : "退出登录"}
-              </GlassButton>
-            </>
-          ) : (
+      {user ? (
+        <AgendaView
+          user={user}
+          preview={user === demo}
+          leave={leave}
+          error={error}
+          expired={() => {
+            showExpired(true);
+            setError("");
+            enter(null);
+          }}
+        />
+      ) : (
+        <main>
+          <Clock />
+          <GlassCard tint={0.55} blur={18} className="panel rounded-[38px]">
+            {sessionExpired && <p role="status">登录已过期，请重新登录</p>}
             <Login enter={enter} preview={() => enter(demo)} />
-          )}
-        </GlassCard>
-      </main>
+          </GlassCard>
+        </main>
+      )}
       <footer>
         <nav aria-label="切换风景">
           <button aria-label="上一幅风景" onClick={() => changeScene(-1)}>

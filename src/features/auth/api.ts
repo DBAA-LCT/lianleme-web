@@ -14,16 +14,16 @@ export class AuthHttpError extends Error {
   }
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
+export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function request(
-  action: Action,
+export async function requestJson(
+  path: string,
   body?: Record<string, string>,
   signal?: AbortSignal,
 ) {
-  const response = await fetch("/auth/web/" + action, {
+  const response = await fetch(path, {
     method: body ? "POST" : "GET",
     signal: AbortSignal.any([
       AbortSignal.timeout(20_000),
@@ -35,7 +35,15 @@ async function request(
     redirect: "error",
   });
   if (!response.ok) throw new AuthHttpError(response.status);
-  const data: unknown = await response.json();
+  return (await response.json()) as unknown;
+}
+async function request(
+  action: Action,
+  body?: Record<string, string>,
+  signal?: AbortSignal,
+) {
+  const data = await requestJson("/auth/web/" + action, body, signal);
+
   if (!isObject(data)) throw new Error("Invalid authentication response");
   return data;
 }
