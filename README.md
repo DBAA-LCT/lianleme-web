@@ -1,6 +1,8 @@
 # 你练了么 · Web
 
-[你练了么小程序](https://github.com/DBAA-LCT/lianleme) 的电脑端延伸。用 React 19、TypeScript、Vite 和 Tailwind CSS 4 探索液态玻璃界面。山湖、倒影和帆船由 Canvas 在本地绘制。
+[打开网页版](https://web.lianleme.xyz/) · [微信小程序](https://github.com/DBAA-LCT/lianleme)
+
+网页版使用 React 19、TypeScript、Vite 和 Tailwind CSS 4。山湖、倒影和帆船由 Canvas 在本地绘制。
 
 <p align="center">
   <a href="public/miniprogram.jpg"><img src="public/miniprogram.jpg" width="172" alt="你练了么微信小程序码"></a><br>
@@ -33,7 +35,7 @@ npm run check
 
 ## 接入
 
-Vite 默认把 `/auth/web/` 同源代理到 https://good-luck-lct.icu 。本地联调可以在启动 Vite 前设置环境变量 `API_ORIGIN` 指向自己的后端。生产部署需配置 HTTPS 同源反向代理，转发 Cookie 和 Set-Cookie，禁用认证缓存，为生成小程序码的接口设置请求频率限制。请勿将微信密钥或 JWT 密钥写入前端。
+网页版在 `https://web.lianleme.xyz` 提供服务。浏览器通过同源路径 `/auth/web/` 请求登录接口，Vite 默认将这组请求代理到同一站点。本地联调可以在启动 Vite 前设置环境变量 `API_ORIGIN` 指向自己的后端。生产部署需配置 HTTPS 同源反向代理，转发 Cookie 和 Set-Cookie，禁用认证缓存，为生成小程序码的接口设置请求频率限制。请勿将微信密钥或 JWT 密钥写入前端。
 
 后端需要 web_logins 迁移和配套接口。浏览器请求 start 获取小程序码，每两秒用独立凭证请求 poll。手机端调用 decision 确认后，浏览器通过 HttpOnly Cookie 访问 home，退出时调用 logout。扫码请求有效期两分钟，会话有效期十二小时。
 
