@@ -63,7 +63,7 @@ test("scan rejects invalid tickets, image sources and unknown poll states", asyn
 test("a successful HTTP response alone cannot confirm login or logout", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ ok: false }));
   await assert.rejects(
-    exchangeCode("001234567", signal),
+    exchangeCode("012345", signal),
     /Invalid exchange response/,
   );
   await assert.rejects(logout(), /Invalid logout response/);
@@ -90,7 +90,7 @@ test("cancelling a scan aborts that poll and leaves a new attempt usable", async
 });
 
 test("short codes retain leading zeroes and stay out of the URL", async (t) => {
-  const code = "001234567";
+  const code = "012345";
   t.mock.method(globalThis, "fetch", async (path, options) => {
     assert.equal(path, "/auth/web/exchange");
     assert.equal(options.method, "POST");

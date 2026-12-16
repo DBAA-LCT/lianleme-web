@@ -1,318 +1,463 @@
-// Seeded alpine landscape reflected one scanline at a time.
-export function landscape(index = 0) {
-  let seed = 1224;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const c = document.createElement("canvas");
-  c.width = 1800;
-  c.height = 1100;
-  const g = c.getContext("2d")!;
-  const draw = [null, coast, meadow, aurora][index];
-  if (draw) draw(g, random);
-  else {
-    const sky = g.createLinearGradient(0, 0, 0, 1100);
-    [
-      "#315786",
-      "#8298c4",
-      "#f9adac",
-      "#ffdfb9",
-      "#feada1",
-      "#586f9a",
-      "#213d61",
-    ].forEach((color, i) => sky.addColorStop(i / 6, color));
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 1800, 1100);
-    const sun = g.createRadialGradient(706, 385, 45, 706, 385, 360);
-    sun.addColorStop(0, "#fff4b8");
-    sun.addColorStop(1, "#ffc79e00");
-    g.fillStyle = sun;
-    g.fillRect(0, 0, 1800, 700);
-    g.fillStyle = "#fffbd8";
-    g.beginPath();
-    g.arc(706, 385, 48, 0, 7);
-    g.fill();
-    ["#eea696", "#ce8c99", "#977e9e", "#646d94", "#34577c", "#173e62"].forEach(
-      (fill, i) => {
-        g.fillStyle = fill;
-        g.beginPath();
-        g.moveTo(0, 650);
-        let rough = 0;
-        for (let x = 0; x <= 1800; x++) {
-          rough = rough * 0.98 + (random() - 0.5) * 3;
-          const y =
-            433 +
-            i * 46 -
-            Math.abs(x - 715) / 5.6 +
-            50 * Math.sin(x / 188 + i * 2) +
-            17 * Math.cos(x / 67 + i) +
-            rough +
-            8 * Math.cos(x / 28);
-          g.lineTo(
-            x,
-            Math.min(650, y - (i >= 4 && y < 644 ? random() * (i - 3) * 8 : 0)),
-          );
-        }
-        g.lineTo(1800, 650);
-        g.fill();
-      },
-    );
-    for (let y = 0; y < 450; y++) {
-      g.globalAlpha = 0.8 - y / 960;
-      const dx = (random() - 0.5) * (4 + y * 0.12);
-      g.drawImage(c, 0, 649 - y, 1800, 1, dx - 18, 650 + y, 1836, 1);
-      for (let i = 0; i < 7; i++) {
-        const x = random() * 1800,
-          gold = Math.abs(x - 706) < random() * (40 + y * 0.45);
-        g.fillStyle = gold ? "#fff7bb" : "#fbd7ca48";
-        g.fillRect(x, 650 + y, random() * (10 + y * 0.13), gold ? 2 : 1);
-      }
-    }
-    g.globalAlpha = 1;
-    function shape(color: string, path: string) {
-      g.fillStyle = color;
-      g.fill(new Path2D(path));
-    }
-    shape(
-      "#344562",
-      "M749 220q12 -3 19 4q3 -10 21 -15q-17 8 -19 20q-10 -9 -21 -9M802 183q10 0 15 6q6 -8 15 -7q-9 3 -15 11q-6 -7 -15 -10M853 229q7 -1 10 3q4 -6 12 -7l-12 11Z",
-    );
-    g.translate(816, 742);
-    shape("#fff5dc", "M0 0V-75L-34 0Z M4 -57V0H23Z");
-    shape("#263c57", "M-39 4H30L19 12H-28Z");
-    shape("#fff5dc88", "M-32 18H14L-2 23H-22ZM-21 28H4L-14 32Z");
-  }
-  const pixels = g.getImageData(0, 0, 1800, 1100);
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    const noise = (random() - 0.5) * 13;
-    for (let k = 0; k < 3; k++) pixels.data[i + k] += noise;
-  }
-  g.putImageData(pixels, 0, 0);
-  return c.toDataURL("image/jpeg", 0.94);
-}
+// 首页「流光」背景：虚化的绿蓝光斑与暖白光池，指针移动时折射光层并唤醒星光涟漪。
+const W = 1600;
+const H = 1000;
+const TAU = Math.PI * 2;
 
-export const scenes = ["山湖日落", "晴海灯塔", "风吹麦浪", "极光松林"];
 type Brush = CanvasRenderingContext2D;
 type Random = () => number;
+type Stop = [number, string];
 
-function wash(g: Brush, top: number, bottom: number, ...colors: string[]) {
-  const grad = g.createLinearGradient(0, top, 0, bottom);
-  colors.forEach((color, i) =>
-    grad.addColorStop(i / (colors.length - 1), color),
-  );
-  g.fillStyle = grad;
-  g.fillRect(0, top, 1800, bottom - top);
+function seeded(seed: number): Random {
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
-function paint(g: Brush, color: string, path: string) {
-  g.fillStyle = color;
-  g.fill(new Path2D(path));
+
+function surface(width = W, height = H) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return { canvas, brush: canvas.getContext("2d")! };
 }
-function disc(g: Brush, x: number, y: number, r: number, color: string) {
-  g.fillStyle = color;
+
+function glow(
+  g: Brush,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  stops: Stop[],
+  angle = 0,
+) {
+  g.save();
+  g.translate(x, y);
+  if (angle) g.rotate(angle);
+  g.scale(1, ry / rx);
+  const fill = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  for (const [at, color] of stops) fill.addColorStop(at, color);
+  g.fillStyle = fill;
   g.beginPath();
-  g.arc(x, y, r, 0, Math.PI * 2);
+  g.arc(0, 0, rx, 0, TAU);
   g.fill();
+  g.restore();
 }
-function clouds(g: Brush, r: Random) {
-  for (const [x, y, w] of [
-    [130, 173, 220],
-    [620, 255, 167],
-    [1120, 223, 300],
-    [1550, 115, 185],
-    [238, 404, 130],
-    [990, 430, 90],
-  ]) {
-    for (let i = 0; i < 115; i++) {
-      const dx = r() * 2 - 1;
-      g.fillStyle = "rgba(255,253,244,.085)";
-      g.beginPath();
-      g.ellipse(
-        x + w * dx,
-        y - r() * w * 0.18 * (1 - dx * dx),
-        w * (0.06 + r() * 0.29),
-        w * (0.01 + 0.1 * r() * (1 - dx * dx)),
-        0,
-        0,
-        7,
-      );
-      g.fill();
-    }
+
+function paintBase(r: Random) {
+  const { canvas, brush: g } = surface();
+  const wash = g.createLinearGradient(0, 0, W, 0);
+  wash.addColorStop(0, "#c9dcb5");
+  wash.addColorStop(0.24, "#dbe5c8");
+  wash.addColorStop(0.46, "#edf0dd");
+  wash.addColorStop(0.62, "#dbe7de");
+  wash.addColorStop(0.82, "#bdd4b5");
+  wash.addColorStop(1, "#a9c5a5");
+  g.fillStyle = wash;
+  g.fillRect(0, 0, W, H);
+
+  // 中央偏右的淡蓝水光柱，底部与边缘被暖光冲淡。
+  const column = g.createLinearGradient(W * 0.38, 0, W * 0.74, 0);
+  column.addColorStop(0, "rgba(176,211,234,0)");
+  column.addColorStop(0.3, "rgba(173,208,232,.5)");
+  column.addColorStop(0.52, "rgba(148,196,229,.72)");
+  column.addColorStop(0.74, "rgba(186,217,237,.4)");
+  column.addColorStop(1, "rgba(186,217,237,0)");
+  g.fillStyle = column;
+  g.fillRect(W * 0.38, 0, W * 0.36, H);
+
+  for (let i = 0; i < 17; i++) {
+    glow(
+      g,
+      W * (0.47 + r() * 0.17),
+      H * (0.08 + r() * 0.8),
+      2.5 + r() * 5,
+      30 + r() * 140,
+      [
+        [0, `rgba(244,251,255,${0.16 + r() * 0.2})`],
+        [1, "rgba(244,251,255,0)"],
+      ],
+    );
   }
-}
-function coast(g: Brush, r: Random) {
-  wash(g, 0, 602, "#235493", "#60b9df", "#e6fbf2");
-  clouds(g, r);
-  wash(g, 600, 1100, "#206994", "#25aeb6", "#85e6cd", "#09718c");
-  paint(
-    g,
-    "#6a9bad",
-    "M0 506Q150 522 260 566T560 600H0Z M1000 600Q1240 476 1480 520T1800 420V600Z",
-  );
-  for (let i = 0; i < 6400; i++) {
-    const x = r() * 1800,
-      y = 600 + r() * 500;
-    g.fillStyle = r() > 0.47 ? "#ddfff737" : "#07558f20";
-    g.fillRect(x, y, 3 + r() * (y - 530) * 0.14, 1 + r() * 2);
-  }
-  paint(
-    g,
-    "#254967",
-    "M0 570L320 621 543 592 770 551 902 594 916 664 988 688 1003 724 1060 751 680 784 390 900 0 922Z",
-  );
-  paint(
-    g,
-    "#43747a",
-    "M0 570L320 611 543 582 770 543 902 588 855 641 772 633 677 709 476 763 0 778Z",
-  );
-  paint(g, "#85aa68", "M0 538Q290 626 550 568T912 595Q770 574 583 654T0 751Z");
-  paint(g, "#fff5dc", "M728 566L748 361H790L811 566Z");
-  paint(
-    g,
-    "#ce4839",
-    "M743 411H795L799 452H739Z M734 500H804L808 538H730Z M730 336L769 304L808 336Z",
-  );
-  paint(g, "#082c5155", "M773 361H790L811 566H776Z");
-  paint(
-    g,
-    "#1d384c",
-    "M735 354H803V366H735Z M741 334H797V357H741Z M766 285H771V323H766Z M762 468H772V486H762Z M760 545H773V566H760Z",
-  );
-  g.fillStyle = "#ffe9a5";
-  g.fillRect(748, 337, 18, 16);
-  g.fillRect(771, 337, 18, 16);
-  for (let i = 0; i < 5; i++) {
-    g.save();
-    g.translate(890 + r() * 180, 310 + r() * 117);
-    g.rotate(r() - 0.6);
-    paint(g, "#204963", "M-23 0Q-7 -2 0 6Q6 -4 22 -4Q8 0 0 11Q-6 3 -23 0");
-    g.restore();
-  }
-  for (let i = 0; i < 4; i++) {
-    g.strokeStyle = "#e0ffff88";
-    g.lineWidth = 3 + i * 2;
-    g.beginPath();
-    for (let x = 0; x < 1800; x += 3)
-      g.lineTo(
-        x,
-        1080 + i * 31 - x * 0.21 + 18 * Math.sin(x / 90 + i) + r() * 6,
-      );
-    g.stroke();
-  }
-}
-function meadow(g: Brush, r: Random) {
-  wash(g, 0, 720, "#496fa1", "#94bfd3", "#ffe8b2");
-  clouds(g, r);
-  for (const [x, y, s, color] of [
-    [565, 340, 0.36, "#fbb25c"],
-    [969, 305, 0.48, "#6b838d"],
-    [759, 208, 1, "#d85439"],
+
+  glow(g, W * 0.33, H * 0.53, W * 0.3, H * 0.5, [
+    [0, "rgba(252,246,214,.92)"],
+    [0.45, "rgba(250,243,211,.55)"],
+    [1, "rgba(250,243,211,0)"],
+  ]);
+  glow(g, W * 0.3, H * 0.27, W * 0.19, H * 0.3, [
+    [0, "rgba(255,251,232,.7)"],
+    [1, "rgba(255,251,232,0)"],
+  ]);
+  for (const [x, y, rx, ry, alpha] of [
+    [0.84, 0.4, 0.25, 0.36, 0.55],
+    [0.78, 0.75, 0.3, 0.32, 0.42],
+    [0.08, 0.16, 0.2, 0.3, 0.5],
   ] as const) {
-    g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    paint(
-      g,
-      color,
-      "M-83 0C-83 -104 83 -104 83 0Q83 41 15 107H-15Q-83 41 -83 0",
-    );
-    paint(
-      g,
-      "#fff2c7",
-      "M0 -78Q-101 -72 -11 107H-5Q-47 -66 0 -78M0 -78Q101 -72 11 107H5Q47 -66 0 -78",
-    );
-    paint(g, "#7b431b36", "M-46 -62Q-108 8 39 80L15 107H-15Q-132 -11 -46 -62");
-    paint(g, "#644335", "M-15 106H15L10 113H-10Z M-11 121H11L8 137H-8Z");
-    g.restore();
+    glow(g, W * x, H * y, W * rx, H * ry, [
+      [0, `rgba(158,188,138,${alpha})`],
+      [1, "rgba(158,188,138,0)"],
+    ]);
   }
-  ["#8fa999", "#638a74", "#a3ac57", "#e5af47", "#c48932", "#f5c359"].forEach(
-    (color, i) => {
-      g.fillStyle = color;
-      g.beginPath();
-      g.moveTo(0, 1100);
-      for (let x = 0; x <= 1800; x += 2) {
-        const y =
-          572 +
-          i * 67 +
-          65 * Math.sin(x / 280 + i * 1.7) +
-          25 * Math.cos(x / 144 + i) +
-          r() * 5;
-        g.lineTo(x, y);
-      }
-      g.lineTo(1800, 1100);
-      g.fill();
-    },
-  );
-  for (let i = 0; i < 2800; i++) {
-    const x = r() * 1800,
-      y = 934 + r() * 250;
-    g.save();
-    g.translate(x, y);
-    g.rotate(0.14 + r() * 0.56);
-    const s = 0.35 + (y - 925) / 210;
-    g.scale(s, s);
-    g.fillStyle = ["#ffdd7b", "#8f5429", "#bc7626", "#f4bb44"][i % 4];
-    g.fillRect(0, -60, 1.4, 65);
-    for (let j = 0; j < 9; j++) {
-      g.beginPath();
-      g.ellipse(j % 2 ? 3 : -2, -54 - j * 3, 2, 7, j % 2 ? 0.54 : -0.54, 0, 7);
-      g.fill();
-    }
-    g.restore();
+
+  for (let i = 0; i < 4; i++) {
+    glow(
+      g,
+      W * (0.4 + i * 0.06),
+      H * (0.42 + i * 0.04),
+      W * 0.3,
+      H * 0.06,
+      [
+        [0, "rgba(255,255,245,.18)"],
+        [1, "rgba(255,255,245,0)"],
+      ],
+      -0.9 + i * 0.12,
+    );
   }
+
+  for (const [x, y, rx, ry, angle, color, alpha] of [
+    [0.46, 0.42, 0.085, 0.03, -0.7, "154,182,130", 0.42],
+    [0.7, 0.36, 0.09, 0.038, -0.3, "150,178,126", 0.4],
+    [0.75, 0.57, 0.07, 0.028, 0.5, "147,173,124", 0.4],
+    [0.24, 0.33, 0.08, 0.028, -0.5, "166,191,142", 0.34],
+    [0.62, 0.72, 0.075, 0.026, -0.35, "164,189,140", 0.3],
+    [0.9, 0.62, 0.09, 0.035, 0.7, "140,168,120", 0.4],
+  ] as const) {
+    glow(
+      g,
+      W * x,
+      H * y,
+      W * rx,
+      W * ry,
+      [
+        [0, `rgba(${color},${alpha})`],
+        [0.55, `rgba(${color},${alpha * 0.72})`],
+        [1, `rgba(${color},0)`],
+      ],
+      angle,
+    );
+  }
+
+  for (const [x, y, rad, alpha, tint] of [
+    [0.565, 0.535, 0.028, 0.95, "255,255,250"],
+    [0.522, 0.478, 0.013, 0.7, "255,255,250"],
+    [0.612, 0.6, 0.036, 0.55, "255,255,250"],
+    [0.588, 0.405, 0.014, 0.55, "255,252,236"],
+    [0.555, 0.65, 0.02, 0.35, "250,252,255"],
+    [0.635, 0.44, 0.012, 0.45, "255,250,228"],
+    [0.3, 0.62, 0.02, 0.3, "255,252,232"],
+    [0.42, 0.3, 0.012, 0.35, "255,252,235"],
+    [0.73, 0.48, 0.016, 0.22, "245,250,238"],
+    [0.2, 0.48, 0.015, 0.25, "255,250,230"],
+  ] as const) {
+    glow(g, W * x, H * y, W * rad, W * rad, [
+      [0, `rgba(${tint},${alpha})`],
+      [0.5, `rgba(${tint},${alpha * 0.5})`],
+      [1, `rgba(${tint},0)`],
+    ]);
+  }
+
+  const mist = g.createLinearGradient(0, H * 0.62, 0, H);
+  mist.addColorStop(0, "rgba(243,247,236,0)");
+  mist.addColorStop(1, "rgba(243,247,236,.7)");
+  g.fillStyle = mist;
+  g.fillRect(0, H * 0.62, W, H * 0.38);
+
+  // 细颗粒抵消大面积渐变的色带。
+  for (let i = 0; i < 5200; i++) {
+    g.fillStyle = r() > 0.5 ? "rgba(255,255,255,.05)" : "rgba(92,116,96,.035)";
+    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2);
+  }
+  return canvas;
 }
-function aurora(g: Brush, r: Random) {
-  wash(g, 0, 1100, "#081333", "#1c3366", "#7774a5", "#ffb7c2");
-  for (let i = 0; i < 1400; i++)
-    disc(g, r() * 1800, r() * 650, r() ** 4 * 1.65 + 0.24, "#ebffffbc");
-  g.globalCompositeOperation = "screen";
-  for (let i = 0; i < 3; i++) {
-    for (let x = 0; x < 1800; x++) {
-      const y =
-        310 +
-        100 * i +
-        125 * Math.sin(x / 305 + i * 0.4) +
-        55 * Math.sin(x / 123 + i * 0.5);
-      const grad = g.createLinearGradient(x, y - 360, x, y + 60);
-      grad.addColorStop(0, "#5260ff00");
-      grad.addColorStop(0.42, "#7050f628");
-      grad.addColorStop(0.8, i === 1 ? "#58ffc5bd" : "#4cf6f373");
-      grad.addColorStop(1, "#28d98a00");
-      g.globalAlpha = 0.48 + 0.19 * Math.sin(x / 24) + r() * 0.23;
-      g.fillStyle = grad;
-      g.fillRect(x, y - 360, 1, 420);
-    }
+
+function paintMid(r: Random) {
+  const { canvas, brush: g } = surface();
+  for (let i = 0; i < 26; i++) {
+    const rad = 4 + r() ** 2 * 34;
+    const bright = 0.12 + r() * 0.3;
+    const tone =
+      r() > 0.72 ? "226,243,252" : r() > 0.4 ? "255,246,210" : "255,255,250";
+    glow(g, W * (0.12 + r() * 0.78), H * (0.12 + r() * 0.76), rad, rad, [
+      [0, `rgba(${tone},${bright})`],
+      [0.55, `rgba(${tone},${bright * 0.55})`],
+      [1, `rgba(${tone},0)`],
+    ]);
   }
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = "source-over";
-  disc(g, 772, 203, 45, "#fffce4");
-  paint(
-    g,
-    "#9eadd7",
-    "M0 689L205 521L422 672L580 607L667 633L827 440L1050 629L1200 551L1480 657L1800 418V1100H0Z",
-  );
-  paint(
-    g,
-    "#435684",
-    "M0 710L205 521L171 607L211 585L156 665L422 672L580 607L542 668L663 640L827 440L783 548L825 526L768 620L873 584L1050 629L1200 551L1130 675L1480 657L1800 418V1100H0Z",
-  );
-  ["#313e6c", "#192b50", "#0c1a37", "#05132a"].forEach((color, i) => {
-    const hill = (x: number) => 742 + i * 92 + 72 * Math.sin(x / 300 + i * 2);
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(0, 1100);
-    for (let x = 0; x <= 1800; x += 5) g.lineTo(x, hill(x));
-    g.lineTo(1800, 1100);
-    g.fill();
-    for (let x = 0; x < 1800; x += 5 + i * 6) {
-      const y = hill(x) + 12,
-        h = (0.3 + r()) * (33 + 15 * i * i);
-      for (let j = 0; j < 6; j++) {
-        const w = h * (0.045 + j * 0.022),
-          t = y - h + j * h * 0.123;
-        g.beginPath();
-        g.moveTo(x, t);
-        g.lineTo(x - w, t + h * 0.39);
-        g.lineTo(x + w, t + h * 0.39);
-        g.fill();
+  for (const [x, y, rx, ry, angle, alpha] of [
+    [0.47, 0.42, 0.07, 0.024, -0.7, 0.32],
+    [0.71, 0.37, 0.075, 0.03, -0.3, 0.28],
+  ] as const) {
+    glow(
+      g,
+      W * x,
+      H * y,
+      W * rx,
+      W * ry,
+      [
+        [0, `rgba(140,170,118,${alpha})`],
+        [0.6, `rgba(140,170,118,${alpha * 0.6})`],
+        [1, "rgba(140,170,118,0)"],
+      ],
+      angle,
+    );
+  }
+  for (let i = 0; i < 8; i++) {
+    glow(
+      g,
+      W * (0.49 + r() * 0.13),
+      H * (0.12 + r() * 0.55),
+      3 + r() * 4,
+      50 + r() * 120,
+      [
+        [0, `rgba(248,252,255,${0.2 + r() * 0.22})`],
+        [1, "rgba(248,252,255,0)"],
+      ],
+    );
+  }
+  return canvas;
+}
+
+function sparkSprite(tint: string) {
+  const { canvas, brush: g } = surface(64, 64);
+  const fill = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fill.addColorStop(0, `rgba(${tint},1)`);
+  fill.addColorStop(0.22, `rgba(${tint},.6)`);
+  fill.addColorStop(0.55, `rgba(${tint},.16)`);
+  fill.addColorStop(1, `rgba(${tint},0)`);
+  g.fillStyle = fill;
+  g.fillRect(0, 0, 64, 64);
+  return canvas;
+}
+
+type Spark = {
+  x: number;
+  y: number;
+  r: number;
+  phase: number;
+  speed: number;
+  alpha: number;
+  sprite: number;
+};
+
+const TINTS = ["255,254,244", "255,247,214", "226,242,254", "235,249,232"];
+
+function paintSparks(r: Random): Spark[] {
+  return Array.from({ length: 64 }, () => {
+    const depth = r();
+    return {
+      x: W * (0.06 + r() * 0.88),
+      y: H * (0.08 + r() * 0.84),
+      r: 2.2 + depth ** 2.2 * 20,
+      phase: r() * TAU,
+      speed: 0.5 + r() * 1.1,
+      alpha: 0.12 + r() * 0.34,
+      sprite: Math.floor(r() * TINTS.length),
+    };
+  });
+}
+
+export function mountScene(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d");
+  if (!context) return () => {};
+  const brush: Brush = context;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const base = paintBase(seeded(20261216));
+  const mid = paintMid(seeded(776));
+  const sparks = paintSparks(seeded(4242));
+  const sprites = TINTS.map(sparkSprite);
+
+  let width = 0;
+  let height = 0;
+  let ratio = 1;
+  let clock = 0;
+  let presence = 0;
+  let hovering = false;
+  let frame = 0;
+  let last = 0;
+  let paintedAt = 0;
+  let alive = true;
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function paint(t: number) {
+    const vw = width;
+    const vh = height;
+    brush.setTransform(ratio, 0, 0, ratio, 0, 0);
+    brush.globalCompositeOperation = "source-over";
+    brush.globalAlpha = 1;
+    const scale = Math.max(vw / W, vh / H) * 1.08;
+    const dw = W * scale;
+    const dh = H * scale;
+    const ox = (vw - dw) / 2;
+    const oy = (vh - dh) / 2;
+    brush.drawImage(base, ox + pointer.x * 5, oy + pointer.y * 4, dw, dh);
+    brush.drawImage(mid, ox - pointer.x * 12, oy - pointer.y * 8, dw, dh);
+
+    const cx = (pointer.x * 0.5 + 0.5) * vw;
+    const cy = (pointer.y * 0.5 + 0.5) * vh;
+    const unit = Math.min(vw, vh);
+    const reach = unit * 0.34;
+
+    // 星光微粒：靠近指针时被轻轻牵引、变亮并微微摆动。
+    brush.globalCompositeOperation = "screen";
+    for (const s of sparks) {
+      const sx = ox + s.x * scale - pointer.x * 18;
+      const sy = oy + s.y * scale - pointer.y * 12;
+      const dx = sx - cx;
+      const dy = sy - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const near = Math.max(0, 1 - dist / reach);
+      const twinkle = 0.62 + 0.38 * Math.sin(t * s.speed + s.phase);
+      const pull = near * near * 14;
+      const wobbleX = Math.sin(t * s.speed * 0.7 + s.phase) * (1 + near * 4);
+      const wobbleY =
+        Math.cos(t * s.speed * 0.9 + s.phase * 1.3) * (1 + near * 4);
+      const px = sx - (dx / dist) * pull + wobbleX;
+      const py = sy - (dy / dist) * pull + wobbleY;
+      const size = s.r * scale * (1 + near * 0.35);
+      brush.globalAlpha = Math.min(
+        1,
+        s.alpha * twinkle * (0.55 + presence * 0.45) +
+          near * near * 0.5 * presence,
+      );
+      if (brush.globalAlpha <= 0.005) continue;
+      brush.drawImage(
+        sprites[s.sprite],
+        px - size,
+        py - size,
+        size * 2,
+        size * 2,
+      );
+    }
+    brush.globalAlpha = 1;
+
+    if (presence > 0.01) {
+      glow(brush, cx, cy, unit * 0.34, unit * 0.28, [
+        [0, `rgba(255,251,228,${0.3 * presence})`],
+        [0.45, `rgba(255,249,222,${0.12 * presence})`],
+        [1, "rgba(255,249,222,0)"],
+      ]);
+      // 水面涟漪：几圈随指针浮动的光圈，边缘融入背景。
+      const stroke = brush.createRadialGradient(
+        cx,
+        cy,
+        unit * 0.02,
+        cx,
+        cy,
+        unit * 0.33,
+      );
+      stroke.addColorStop(0, `rgba(255,255,246,${0.26 * presence})`);
+      stroke.addColorStop(0.5, `rgba(255,255,242,${0.14 * presence})`);
+      stroke.addColorStop(1, "rgba(255,255,242,0)");
+      brush.strokeStyle = stroke;
+      brush.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const k = (i + 0.6) / 5;
+        const rx = unit * 0.33 * k;
+        const ry = rx * (0.32 + 0.05 * Math.sin(t * 0.8 + i * 1.4));
+        brush.lineWidth = 1.1 + (1 - k) * 1.5;
+        brush.beginPath();
+        for (let a = 0; a <= 48; a++) {
+          const ang = (a / 48) * TAU;
+          const wobble =
+            1 +
+            0.05 * Math.sin(ang * 3 + t * 1.4 + i * 1.3) +
+            0.028 * Math.sin(ang * 5 - t * 0.9 + i * 0.7);
+          const x = cx + Math.cos(ang) * rx * wobble + pointer.x * 5 * k;
+          const y = cy + Math.sin(ang) * ry * wobble;
+          if (a === 0) brush.moveTo(x, y);
+          else brush.lineTo(x, y);
+        }
+        brush.closePath();
+        brush.stroke();
       }
     }
-  });
+    brush.globalCompositeOperation = "source-over";
+  }
+
+  function tick(now: number) {
+    frame = 0;
+    if (!alive) return;
+    const dt = Math.min(48, now - (last || now)) || 16.7;
+    last = now;
+    clock += dt / 1000;
+    const ease = 1 - Math.pow(0.002, dt / 1000);
+    pointer.x += (pointer.tx - pointer.x) * ease;
+    pointer.y += (pointer.ty - pointer.y) * ease;
+    presence +=
+      ((hovering ? 1 : 0) - presence) * (1 - Math.pow(0.01, dt / 1000));
+    const moving =
+      Math.abs(pointer.tx - pointer.x) > 0.0015 ||
+      Math.abs(pointer.ty - pointer.y) > 0.0015 ||
+      Math.abs((hovering ? 1 : 0) - presence) > 0.01;
+    if (now - paintedAt >= 28 || !moving) {
+      paintedAt = now;
+      paint(clock);
+    }
+    if ((hovering || moving) && !document.hidden)
+      frame = requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (!alive || reduce || frame || document.hidden) return;
+    frame = requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    if (!frame) paint(clock);
+  }
+
+  function move(event: PointerEvent) {
+    pointer.tx = Math.max(-1.2, Math.min(1.2, (event.clientX / width) * 2 - 1));
+    pointer.ty = Math.max(
+      -1.2,
+      Math.min(1.2, (event.clientY / height) * 2 - 1),
+    );
+    hovering = true;
+    wake();
+  }
+
+  function leave() {
+    hovering = false;
+    pointer.tx = 0;
+    pointer.ty = 0;
+    wake();
+  }
+
+  function release(event: PointerEvent) {
+    if (event.pointerType === "touch") leave();
+  }
+
+  function out(event: PointerEvent) {
+    if (!event.relatedTarget) leave();
+  }
+
+  function visibility() {
+    if (document.hidden && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else if (!document.hidden && hovering) wake();
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  if (!reduce) {
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", release);
+    window.addEventListener("blur", leave);
+    document.addEventListener("pointerout", out);
+    document.addEventListener("visibilitychange", visibility);
+  }
+
+  return () => {
+    alive = false;
+    if (frame) cancelAnimationFrame(frame);
+    window.removeEventListener("resize", resize);
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("blur", leave);
+    document.removeEventListener("pointerout", out);
+    document.removeEventListener("visibilitychange", visibility);
+  };
 }

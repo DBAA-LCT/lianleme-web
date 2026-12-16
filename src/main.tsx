@@ -1,67 +1,83 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  CircleCheckBig,
-  ChevronLeft,
-  ChevronRight,
-  Maximize,
-  Minimize,
-} from "lucide-react";
-import { GlassCard } from "./components/liquid-glass/glass-card";
+import { CircleCheckBig, Maximize, Minimize } from "lucide-react";
+import MeadowRiseFooter, {
+  type MeadowClientPlatform,
+} from "./components/ui/meadow-rise-footer";
 import { AgendaView } from "./features/AgendaView";
-import { landscape, scenes } from "./scene";
+import { mountScene } from "./scene";
 import "./style.css";
-import { Login } from "./features/auth/Login";
 import { logout, type Home } from "./features/auth/api";
+import { Login } from "./features/auth/Login";
 
-const demo: Home = {
-  nickname: "体验用户",
-  projects: [],
-};
-function Clock() {
-  const [now, set] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => set(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <section className="clock">
-      <time>{now.toTimeString().slice(0, 5)}</time>
-      <div>
-        {now
-          .toLocaleDateString("zh-CN", {
-            month: "long",
-            day: "numeric",
-            weekday: "long",
-          })
-          .replace("星期", "　星期")}
-      </div>
-    </section>
-  );
-}
-function initialScene() {
-  try {
-    return Math.max(0, scenes.indexOf(localStorage.getItem("landscape") ?? ""));
-  } catch {
-    return 0;
-  }
-}
+// Windows 安装包尚未发布：点击只提示敬请期待；发布后把 unavailable 去掉并接上 onRun 即可。
+const clients: MeadowClientPlatform[] = [
+  {
+    id: "mobile",
+    label: "手机端",
+    clients: [
+      {
+        id: "miniprogram",
+        label: "小程序",
+        glyph: "miniprogram",
+        qr: "/miniprogram.jpg",
+        hint: "微信扫一扫，打开小程序",
+        sentence: "微信扫码打开。",
+      },
+      {
+        id: "android",
+        label: "安卓",
+        glyph: "android",
+        soon: "安卓版正在准备中",
+      },
+      { id: "ios", label: "苹果", glyph: "apple", soon: "苹果版正在准备中" },
+      {
+        id: "harmony",
+        label: "鸿蒙",
+        glyph: "harmony",
+        soon: "鸿蒙版正在准备中",
+      },
+    ],
+  },
+  {
+    id: "desktop",
+    label: "电脑端",
+    clients: [
+      {
+        id: "windows",
+        label: "Windows",
+        glyph: "windows",
+        download: {
+          label: "下载",
+          busyLabel: "下载中",
+          doneLabel: "已下载",
+          unavailable: true,
+          unavailableHint: "安装包正在准备中，敬请期待",
+        },
+        hint: "适用于 Windows 10 / 11",
+        sentence: "下载桌面版。",
+      },
+      {
+        id: "web",
+        label: "Web",
+        glyph: "web",
+        note: "你正在使用网页版，无需下载",
+        login: true,
+      },
+    ],
+  },
+];
 function App() {
-  const [scene, select] = useState(initialScene);
-  function changeScene(step: number) {
-    const next = (scene + step + scenes.length) % scenes.length;
-    select(next);
-    try {
-      localStorage.setItem("landscape", scenes[next]);
-    } catch {
-      /* Private browsing may disable storage. */
-    }
-  }
+  const canvas = useRef<HTMLCanvasElement>(null);
 
   const [sessionExpired, showExpired] = useState(false);
   const [user, enter] = useState<Home | null>(null),
     [error, setError] = useState(""),
     [full, toggle] = useState(false);
+  useEffect(() => {
+    if (!user || !canvas.current) return;
+    return mountScene(canvas.current);
+  }, [user]);
   useEffect(() => {
     const change = () => toggle(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", change);
@@ -72,16 +88,16 @@ function App() {
   }, [user]);
   async function leave() {
     try {
-      if (user !== demo) await logout();
+      await logout();
       setError("");
       enter(null);
     } catch {
       setError("退出失败，请重试");
     }
   }
-  return (
-    <>
-      <img alt="" className="scene" src={picture(scene)} />{" "}
+  return user ? (
+    <div className="shell">
+      <canvas ref={canvas} className="scene" aria-hidden="true" />{" "}
       <header>
         <CircleCheckBig size={31} strokeWidth={2.5} />
         你练了么
@@ -98,43 +114,39 @@ function App() {
           </button>
         )}
       </header>
-      {user ? (
-        <AgendaView
-          user={user}
-          preview={user === demo}
-          leave={leave}
-          error={error}
-          expired={() => {
-            showExpired(true);
-            setError("");
-            enter(null);
-          }}
-        />
-      ) : (
-        <main>
-          <Clock />
-          <GlassCard tint={0.55} blur={18} className="panel rounded-[38px]">
-            {sessionExpired && <p role="status">登录已过期，请重新登录</p>}
-            <Login enter={enter} preview={() => enter(demo)} />
-          </GlassCard>
-        </main>
+      <AgendaView
+        user={user}
+        preview={false}
+        leave={leave}
+        error={error}
+        expired={() => {
+          showExpired(true);
+          setError("");
+          enter(null);
+        }}
+      />
+    </div>
+  ) : (
+    <MeadowRiseFooter
+      height="100svh"
+      heroHeight="clamp(720px, 84svh, 820px)"
+      clients={clients}
+      defaultPlatform="desktop"
+      defaultClient="web"
+      cta={null}
+      login={({ mode }) => (
+        <>
+          {sessionExpired ? (
+            <p className="landing-expired" role="status">
+              登录已过期，请重新登录
+            </p>
+          ) : null}
+          <div className="landing-login">
+            <Login enter={enter} mode={mode} />
+          </div>
+        </>
       )}
-      <footer>
-        <nav aria-label="切换风景">
-          <button aria-label="上一幅风景" onClick={() => changeScene(-1)}>
-            <ChevronLeft size={18} />
-          </button>
-          <span aria-live="polite">{scenes[scene]}</span>
-          <button aria-label="下一幅风景" onClick={() => changeScene(1)}>
-            <ChevronRight size={18} />
-          </button>
-        </nav>
-      </footer>
-    </>
+    />
   );
-}
-const cache: string[] = [];
-function picture(index: number) {
-  return (cache[index] ??= landscape(index));
 }
 createRoot(document.getElementById("root")!).render(<App />);
