@@ -6,7 +6,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node smoke.mjs"
+    "format:check": "prettier --check src/main.tsx src/scene.ts src/style.css src/features scripts tests smoke.mjs vite.config.ts",
+    "test": "node --test tests/*.test.mjs",
+    "test:smoke": "node scripts/smoke-local.mjs",
+    "check": "npm run format:check && npm test && npm run build"
   },
   "keywords": [],
   "author": "DBAA-LCT",

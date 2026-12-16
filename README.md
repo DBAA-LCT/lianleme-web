@@ -20,14 +20,16 @@
 
 ## 本地开发
 
-使用 Node.js 24 或更新版本。在仓库目录运行以下命令。
+请先阅读[开发与评审规范](AGENTS.md)。使用 Node.js 24 或更新版本，在仓库目录运行以下命令。
 
 ```sh
 npm ci
-npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+npm run check
 ```
 
-打开 http://127.0.0.1:5173/ 。点击「先体验桌面版」无需微信。执行 `npm run build` 检查类型并生成 dist。保持开发服务器运行，在另一个终端执行 `npx playwright install chromium` 和 `npm test` 可用模拟接口验证页面。
+`npm run check` 执行格式检查、接口单测、TypeScript 检查和生产构建，全程不启动页面。`npm test` 单独运行接口单测。登录相关代码分为[接口校验](src/features/auth/api.ts)、[流程与状态](src/features/auth/useLogin.ts)和[视图](src/features/auth/Login.tsx)。
+
+需要交互验证时，可用 `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` 启动开发服务。浏览器自动化为独立步骤，先完成构建并安装 `npx playwright install chromium`，再运行 `npm run test:smoke`。该命令在本机临时预览构建产物，使用模拟接口，结束时关闭浏览器与预览服务。CI 仅在手动运行 Code quality 时执行此项。
 
 ## 接入
 
