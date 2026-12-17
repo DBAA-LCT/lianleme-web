@@ -48,6 +48,15 @@ async function request(
   return data;
 }
 
+export async function probeSession(signal: AbortSignal): Promise<Home | null> {
+  const home = await loadHome(signal).catch((error: unknown) => {
+    if (error instanceof AuthHttpError && error.status === 401) return null;
+    throw error;
+  });
+  signal.throwIfAborted();
+  return home;
+}
+
 export async function loadHome(signal: AbortSignal): Promise<Home> {
   const { nickname, projects } = await request("home", undefined, signal);
   if (typeof nickname !== "string" || !Array.isArray(projects))

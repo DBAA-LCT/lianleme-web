@@ -4,6 +4,7 @@ import {
   exchangeCode,
   loadHome,
   pollScan,
+  probeSession,
   startScan as requestScan,
   type Home,
 } from "./api";
@@ -42,22 +43,36 @@ function codeError(error: unknown) {
 // Replacing a login attempt cancels both its outstanding fetch and its next poll.
 export function useLogin(enter: (user: Home) => void) {
   const [scanState, setScanState] = useState<ScanState>({ phase: "idle" });
-  // The login view waits for the session probe before it asks for a QR code.
-  const [checked, setChecked] = useState(false);
+  const [session, setSession] = useState<
+    "checking" | "anonymous" | "limited" | "error"
+  >("checking");
+  const [revision, setRevision] = useState(0);
   const attempt = useRef<AbortController | null>(null);
   const verified = useRef<Home | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadHome(controller.signal)
+    probeSession(controller.signal)
       .then((home) => {
-        if (!controller.signal.aborted) enter(home);
+        if (controller.signal.aborted) return;
+        if (home) enter(home);
+        else setSession("anonymous");
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setChecked(true);
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setSession(
+            error instanceof AuthHttpError && error.status === 429
+              ? "limited"
+              : "error",
+          );
       });
     return () => controller.abort();
-  }, [enter]);
+  }, [enter, revision]);
+
+  function retrySession() {
+    setSession("checking");
+    setRevision((value) => value + 1);
+  }
 
   function begin() {
     attempt.current?.abort();
@@ -67,9 +82,10 @@ export function useLogin(enter: (user: Home) => void) {
     return controller.signal;
   }
 
-  function stopScan() {
+  function stopAttempt() {
     attempt.current?.abort();
     attempt.current = null;
+    verified.current = null;
     setScanState({ phase: "idle" });
   }
 
@@ -120,6 +136,7 @@ export function useLogin(enter: (user: Home) => void) {
     let redeemed = false;
     try {
       await exchangeCode(code, signal);
+      if (signal.aborted) return "登录已取消";
       redeemed = true;
       const home = await loadHome(signal);
       if (signal.aborted) return "登录已取消";
@@ -141,9 +158,10 @@ export function useLogin(enter: (user: Home) => void) {
 
   return {
     scanState,
-    checked,
+    session,
+    retrySession,
     startScan,
-    stopScan,
+    stopAttempt,
     verify,
     finishVerification,
   };

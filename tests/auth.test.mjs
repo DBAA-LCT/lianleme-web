@@ -6,11 +6,32 @@ import {
   loadHome,
   logout,
   pollScan,
+  probeSession,
   startScan,
 } from "../src/features/auth/api.ts";
 
 const signal = new AbortController().signal;
 const key = Buffer.alloc(32, 1).toString("base64url");
+
+test("only a confirmed 401 opens the login form", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}, { status: 401 }),
+  );
+  assert.equal(await probeSession(signal), null);
+  for (const status of [429, 503, 200]) {
+    fetch.mock.mockImplementation(async () => Response.json({}, { status }));
+    await assert.rejects(probeSession(signal));
+  }
+});
+
+test("a late session response cannot enter an account after cancellation", async (t) => {
+  const controller = new AbortController();
+  t.mock.method(globalThis, "fetch", async () => {
+    controller.abort();
+    return Response.json({ nickname: "旧账号", projects: [] });
+  });
+  await assert.rejects(probeSession(controller.signal), { name: "AbortError" });
+});
 
 test("home accepts an empty plan and rejects malformed projects before rendering", async (t) => {
   const home = { nickname: "测试用户", projects: [] };

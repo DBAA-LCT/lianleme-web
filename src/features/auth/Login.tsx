@@ -22,24 +22,25 @@ export function Login({
 }) {
   const {
     scanState,
-    checked,
+    session,
+    retrySession,
     startScan,
-    stopScan,
+    stopAttempt,
     verify,
     finishVerification,
   } = useLogin(enter);
   const enterTimer = useRef(0);
 
-  // 微信扫码 is the default; switching to 验证码 cancels any outstanding scan.
   useEffect(() => {
-    if (mode !== "scan" || !checked) return;
-    void startScan();
-    return () => stopScan();
-    // startScan/stopScan only touch refs and setters.
+    if (session !== "anonymous") return;
+    if (mode === "scan") void startScan();
+    return () => {
+      window.clearTimeout(enterTimer.current);
+      stopAttempt();
+    };
+    // startScan/stopAttempt only touch refs and setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, checked]);
-
-  useEffect(() => () => window.clearTimeout(enterTimer.current), []);
+  }, [mode, session]);
 
   // Let the seal animation play for a beat before the app view takes over.
   function sealVerified() {
@@ -70,7 +71,27 @@ export function Login({
         role="region"
         aria-label={mode === "scan" ? "微信扫码登录" : "验证码登录"}
       >
-        {mode === "scan" ? (
+        {session !== "anonymous" ? (
+          <div className="login-scan">
+            <p className="login-status" role="status">
+              {session === "checking"
+                ? "正在检查登录状态…"
+                : session === "limited"
+                  ? "请求过多，请稍后重试"
+                  : "暂时无法检查登录状态"}
+            </p>
+            {session !== "checking" && (
+              <button
+                type="button"
+                className="login-retry"
+                onClick={retrySession}
+              >
+                <RotateCw size={14} aria-hidden="true" />
+                重新检查
+              </button>
+            )}
+          </div>
+        ) : mode === "scan" ? (
           <div className="login-scan">
             <div className="scan">
               {scanState.phase === "waiting" ? (
